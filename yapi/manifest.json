@@ -1,0 +1,58 @@
+{
+  "$schema": "https://raw.githubusercontent.com/t8y2/dbx/main/plugins/manifest.schema.json",
+  "manifest_version": 1,
+  "id": "com.ux168.yapi",
+  "name": "YApi",
+  "version": "0.1.1",
+  "publisher": "ux168",
+  "description": "浏览 YApi 分组和项目，编写接口文档和项目 Wiki",
+  "icon": "assets/plugin.svg",
+  "engines": { "dbx": ">=0.6.79", "host_api": "1" },
+  "permissions": ["host.workbench"],
+  "entrypoints": {
+    "backend": { "executable": "bin/darwin-arm64/dbx-plugin-yapi" },
+    "ui": { "root": "ui", "entry": "ui/index.html" }
+  },
+  "contributions": [
+    {
+      "type": "connection-provider",
+      "id": "com.ux168.yapi.connection",
+      "label": "YApi",
+      "database_type": "ux168-yapi",
+      "description": "使用 YApi 账号浏览所有可见分组",
+      "icon": "assets/plugin.svg",
+      "workbench": "com.ux168.yapi.workbench",
+      "capabilities": ["test", "connect", "disconnect"],
+      "fields": [
+        { "key": "display_name", "label": "连接名称", "type": "text", "binding": "name", "default": "YApi", "required": true },
+        { "key": "group_url", "label": "默认分组地址", "type": "text", "binding": "config", "default": "https://sre-yapi.ux168.cn/group/769", "required": true },
+        { "key": "username", "label": "YApi 邮箱", "type": "text", "binding": "username", "required": true },
+        { "key": "password", "label": "YApi 密码", "type": "password", "binding": "secret", "required": true }
+      ]
+    },
+    {
+      "type": "workbench",
+      "id": "com.ux168.yapi.workbench",
+      "label": "YApi 文档",
+      "icon": "assets/plugin.svg"
+    },
+    {
+      "type": "mcp",
+      "id": "com.ux168.yapi.mcp",
+      "description": "按分组读取和编写 YApi 文档",
+      "external_tools": true,
+      "toolsets": [{ "id": "browse", "title": "浏览文档" }, { "id": "edit", "title": "编写文档" }],
+      "tools": {
+        "list_groups": { "toolset": "browse", "access": "read" },
+        "list_projects": { "toolset": "browse", "access": "read" },
+        "list_categories": { "toolset": "browse", "access": "read" },
+        "list_interfaces": { "toolset": "browse", "access": "read" },
+        "get_interface": { "toolset": "browse", "access": "read" },
+        "get_project_wiki": { "toolset": "browse", "access": "read" },
+        "create_interface": { "toolset": "edit", "access": "write" },
+        "update_interface": { "toolset": "edit", "access": "write" },
+        "save_project_wiki": { "toolset": "edit", "access": "write" }
+      }
+    }
+  ]
+}

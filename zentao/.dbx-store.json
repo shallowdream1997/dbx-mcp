@@ -1,0 +1,15 @@
+{
+  "name": "禅道 Pro",
+  "description": "在 DBX 内管理禅道 Bug、版本、需求和测试单，按连接配置 AI / MCP 权限。",
+  "icon": "assets/plugin.svg",
+  "tags": ["zentao", "bug-tracking", "project-management", "test-management", "mcp"],
+  "permissions": [
+    "host.workbench",
+    "host.storage",
+    "host.openUrl:https://zentao.ux168.cn",
+    "host.openUrl:http://zentao.ux168.cn"
+  ],
+  "source": "https://github.com/shallowdream1997/dbx-mcp/tree/zentao-v0.14.10/zentao",
+  "homepage": "https://github.com/shallowdream1997/dbx-mcp",
+  "license": "Proprietary"
+}

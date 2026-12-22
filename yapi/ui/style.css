@@ -1,0 +1,97 @@
+:root {
+  color-scheme: light dark;
+  font: 14px/1.55 Inter, "PingFang SC", "Microsoft YaHei", sans-serif;
+  --paper: #fff; --side: #f7f9fc; --ink: #1c283b; --muted: #59687e;
+  --line: #d7dfe9; --active: #e7eefb; --accent: #2855ae; --on-accent: white;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --paper: #18212e; --side: #131c28; --ink: #e2e9f3; --muted: #a5b5ca;
+    --line: #364457; --active: #253955; --accent: #9bbdff; --on-accent: #102544; }
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; height: 100vh; display: flex; flex-direction: column; overflow: hidden; background: var(--paper); color: var(--ink); }
+button, input, select, textarea { font: inherit; color: inherit; }
+input, select, textarea, button {
+  border: 1px solid var(--line); border-radius: 5px; background: var(--paper); padding: 5px 9px;
+}
+button { cursor: pointer; white-space: nowrap; }
+button:hover:enabled { border-color: var(--accent); }
+button:disabled { cursor: default; opacity: .5; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.primary { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+.topbar, nav, .section-head, #pager, .dialog-head, footer, #search { display: flex; align-items: center; gap: 10px; }
+.topbar { padding: 12px 20px; flex-wrap: wrap; border-bottom: 1px solid var(--line); }
+.topbar strong { font-size: 18px; }
+.topbar #refresh { margin-left: auto; }
+#connection, .muted, .meta, #pageInfo { color: var(--muted); font-size: 13px; }
+nav { padding: 0; gap: 20px; border-bottom: 1px solid var(--line); margin-bottom: 20px; }
+nav button { padding: 10px 0 8px; border: 0; border-radius: 0; border-bottom: 2px solid transparent; }
+nav [aria-pressed=true] { color: var(--accent); border-color: currentColor; font-weight: 650; }
+#notice { margin: 0; padding: 8px 20px; background: var(--active); }
+main { display: grid; grid-template-columns: minmax(205px, 22%) minmax(235px, 27%) minmax(0, 1fr); flex: 1; min-height: 0; }
+main.wiki { grid-template-columns: minmax(205px, 25%) minmax(0, 1fr); }
+aside, #sidebar, article { min-width: 0; min-height: 0; overflow: auto; }
+aside, #sidebar { background: var(--side); border-right: 1px solid var(--line); padding: 16px; }
+#sidebar { background: var(--paper); }
+.section-head { justify-content: space-between; align-items: baseline; margin-bottom: 14px; }
+h1, h2, h3 { line-height: 1.35; margin: 0; }
+h1 { font-size: clamp(20px, 3vw, 27px); overflow-wrap: anywhere; }
+h2 { font-size: 16px; }
+h3 { margin: 20px 0 8px; font-size: 15px; }
+textarea, #keyword, #projectSearch { width: 100%; min-width: 0; }
+#groups { margin-top: 12px; }
+#groups details { margin: 5px 0; }
+#groups summary { display: list-item; padding: 7px 4px; overflow-wrap: anywhere; }
+.group-count { float: right; color: var(--muted); font-weight: 400; font-size: 12px; }
+.group-projects { display: grid; gap: 3px; padding-left: 12px; }
+.tree-button { width: 100%; padding: 6px 8px; text-align: left; white-space: normal; overflow-wrap: anywhere; background: transparent; border-color: transparent; }
+.tree-button[aria-current=true] { background: var(--active); border-color: var(--line); }
+.category-tree { display: grid; gap: 2px; border-left: 1px solid var(--line); margin: 0 0 4px 10px; padding-left: 8px; }
+.category-tree .tree-button { font-size: 13px; }
+.group-message { margin: 4px 8px; }
+#currentProject { margin: 0; overflow-wrap: anywhere; }
+#search { margin: 9px 0 12px; gap: 6px; }
+#items { display: grid; gap: 4px; }
+.item-category { padding: 8px 9px 2px; color: var(--muted); font-size: 12px; font-weight: 600; overflow-wrap: anywhere; }
+.item { text-align: left; padding: 9px; background: transparent; border: 1px solid transparent; white-space: normal; }
+.item[aria-current=true] { background: var(--active); border-color: var(--line); }
+.item strong, .item small { display: block; overflow-wrap: anywhere; }
+.item small, code, pre, .code { font-family: "IBM Plex Mono", ui-monospace, monospace; }
+.item small { color: var(--muted); }
+#pager { flex-wrap: wrap; margin: 0 0 10px; font-size: 12px; }
+#pageInfo { margin-right: auto; }
+article { padding: clamp(16px, 3vw, 32px); }
+.route { color: var(--accent); font-weight: 600; }
+pre, .route { padding: 10px 14px; border: 1px solid var(--line); background: var(--side); border-radius: 5px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.prose, .source { overflow-wrap: anywhere; }
+.prose h1, .prose h2, .prose h3 { margin: .8em 0 .35em; }
+.prose p { margin: .55em 0; }
+.prose blockquote { border-left: 3px solid var(--line); padding-left: 12px; margin-left: 0; }
+table { width: 100%; border-collapse: collapse; }
+td, th { padding: 6px 8px; text-align: left; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
+th { background: var(--side); }
+.source { margin-top: 22px; color: var(--muted); font-size: 12px; user-select: all; }
+dialog { width: min(720px, 96vw); max-height: 92vh; padding: 0; color: var(--ink); background: var(--paper); border: 1px solid var(--line); border-radius: 10px; }
+dialog::backdrop { background: #0c142961; }
+.dialog-head, footer { position: sticky; z-index: 1; justify-content: space-between; padding: 12px 18px; background: var(--paper); }
+.dialog-head { top: 0; border-bottom: 1px solid var(--line); }
+footer { bottom: 0; border-top: 1px solid var(--line); }
+#fields { border: 0; margin: 0; padding: 13px 18px; min-width: 0; }
+.grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0 12px; }
+.wide { grid-column: 1 / -1; }
+fieldset label { display: grid; gap: 4px; margin: 6px 0; }
+fieldset .check { display: flex; align-items: center; gap: 6px; }
+fieldset input, fieldset select { width: 100%; min-width: 0; }
+fieldset input[type=checkbox] { width: auto; }
+textarea { resize: vertical; }
+details { margin: 12px 0; }
+summary { font-weight: 600; cursor: pointer; }
+#saveStatus { color: var(--muted); }
+@media (max-width: 760px) {
+  body { height: auto; min-height: 100vh; overflow: auto; }
+  main, main.wiki { display: block; }
+  aside, #sidebar { border: 0; border-bottom: 1px solid var(--line); }
+  #groups, #items { max-height: 32vh; overflow: auto; }
+  .grid { grid-template-columns: minmax(0, 1fr); }
+}

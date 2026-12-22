@@ -1,0 +1,519 @@
+{
+  "$schema": "https://raw.githubusercontent.com/t8y2/dbx/main/plugins/manifest.schema.json",
+  "manifest_version": 1,
+  "id": "com.ux168.zentao",
+  "name": "禅道 Pro",
+  "version": "0.14.10",
+  "publisher": "ux168",
+  "description": "在 DBX 内管理禅道 Bug、版本、需求和测试单，按连接配置 AI / MCP 权限。",
+  "icon": "assets/plugin.svg",
+  "engines": {
+    "dbx": ">=0.6.43",
+    "host_api": "1"
+  },
+  "permissions": [
+    "host.workbench",
+    "host.storage",
+    "host.openUrl:https://zentao.ux168.cn",
+    "host.openUrl:http://zentao.ux168.cn"
+  ],
+  "entrypoints": {
+    "backend": {
+      "executable": "bin/darwin-arm64/dbx-plugin-zentao"
+    },
+    "ui": {
+      "root": "ui",
+      "entry": "ui/index.html"
+    }
+  },
+  "contributions": [
+    {
+      "type": "connection-provider",
+      "id": "com.ux168.zentao.connection",
+      "label": "禅道 Pro",
+      "icon": "assets/connection.svg",
+      "database_type": "zentao-pro",
+      "description": "使用账号密码、SSO 或会话 Cookie 连接禅道 Pro。",
+      "fields": [
+        {
+          "key": "display_name",
+          "label": "连接名称",
+          "type": "text",
+          "binding": "name",
+          "default": "禅道 Pro",
+          "required": true
+        },
+        {
+          "key": "scheme",
+          "label": "协议",
+          "type": "select",
+          "binding": "config",
+          "default": "https",
+          "options": [
+            {
+              "label": "HTTPS",
+              "value": "https"
+            },
+            {
+              "label": "HTTP（内网）",
+              "value": "http"
+            }
+          ]
+        },
+        {
+          "key": "host",
+          "label": "主机",
+          "type": "text",
+          "binding": "host",
+          "placeholder": "zentao.example.com",
+          "required": true
+        },
+        {
+          "key": "port",
+          "label": "端口",
+          "type": "number",
+          "binding": "port",
+          "default": 443,
+          "required": true
+        },
+        {
+          "key": "base_path",
+          "label": "上下文路径",
+          "type": "text",
+          "binding": "config",
+          "default": "/pro",
+          "required": true
+        },
+        {
+          "key": "auth_mode",
+          "label": "认证方式",
+          "type": "select",
+          "binding": "config",
+          "default": "sso",
+          "options": [
+            {
+              "label": "SSO 免密登录（推荐，会话可自愈）",
+              "value": "sso"
+            },
+            {
+              "label": "会话 Cookie（手动粘贴）",
+              "value": "cookie"
+            },
+            {
+              "label": "禅道本地账号密码",
+              "value": "password"
+            }
+          ]
+        },
+        {
+          "key": "sso_portal",
+          "label": "登录中心地址",
+          "type": "text",
+          "binding": "config",
+          "default": "http://alivpc.login.ux168.cn",
+          "description": "插件用它换取禅道会话，失效时自动重登；一般不用改。",
+          "visible_when": {
+            "field": "auth_mode",
+            "one_of": [
+              "sso"
+            ]
+          },
+          "required_when": {
+            "field": "auth_mode",
+            "one_of": [
+              "sso"
+            ]
+          }
+        },
+        {
+          "key": "session_cookie",
+          "label": "会话 Cookie",
+          "type": "password",
+          "binding": "secret",
+          "placeholder": "浏览器登录后复制 zentaosid 的值",
+          "description": "仅保存在本机 sidecar 内存；过期后需要重新粘贴。",
+          "visible_when": {
+            "field": "auth_mode",
+            "one_of": [
+              "cookie"
+            ]
+          },
+          "required_when": {
+            "field": "auth_mode",
+            "one_of": [
+              "cookie"
+            ]
+          }
+        },
+        {
+          "key": "username",
+          "label": "账号",
+          "type": "text",
+          "binding": "username",
+          "visible_when": {
+            "field": "auth_mode",
+            "one_of": [
+              "password",
+              "sso"
+            ]
+          },
+          "required_when": {
+            "field": "auth_mode",
+            "one_of": [
+              "password",
+              "sso"
+            ]
+          }
+        },
+        {
+          "key": "password",
+          "label": "密码",
+          "type": "password",
+          "binding": "password",
+          "description": "用于向登录中心换取禅道会话；只存在本机。",
+          "visible_when": {
+            "field": "auth_mode",
+            "one_of": [
+              "password",
+              "sso"
+            ]
+          },
+          "required_when": {
+            "field": "auth_mode",
+            "one_of": [
+              "password",
+              "sso"
+            ]
+          }
+        },
+        {
+          "key": "connect_timeout_secs",
+          "label": "连接/登录超时（秒）",
+          "type": "number",
+          "binding": "config",
+          "default": 20
+        },
+        {
+          "key": "request_timeout_secs",
+          "label": "单请求超时（秒）",
+          "type": "number",
+          "binding": "config",
+          "default": 30
+        },
+        {
+          "key": "keep_alive_secs",
+          "label": "会话保活间隔（秒，0 关闭）",
+          "type": "number",
+          "binding": "config",
+          "default": 300
+        },
+        {
+          "key": "page_size",
+          "label": "默认分页大小",
+          "type": "number",
+          "binding": "config",
+          "default": 20
+        },
+        {
+          "key": "read_only",
+          "label": "只读模式",
+          "type": "boolean",
+          "binding": "config",
+          "default": false,
+          "description": "默认关闭：工作台可直接新建/指派/解决 Bug。开启后后端拒绝一切写请求。"
+        },
+        {
+          "key": "insecure_skip_verify",
+          "label": "跳过 TLS 证书校验",
+          "type": "boolean",
+          "binding": "config",
+          "default": false
+        }
+      ],
+      "workbench": "com.ux168.zentao.workbench",
+      "capabilities": [
+        "test",
+        "connect",
+        "disconnect"
+      ]
+    },
+    {
+      "type": "workbench",
+      "id": "com.ux168.zentao.workbench",
+      "label": "禅道 Pro",
+      "description": "管理禅道 Bug、版本、需求与测试单。",
+      "icon": "assets/plugin.svg"
+    },
+    {
+      "type": "mcp",
+      "id": "com.ux168.zentao.mcp",
+      "description": "禅道查询与写入工具，由 DBX 和当前连接的权限共同控制。",
+      "external_tools": true,
+      "toolsets": [
+        {
+          "id": "metadata",
+          "title": "产品与模块"
+        },
+        {
+          "id": "bugs",
+          "title": "Bug"
+        },
+        {
+          "id": "testing",
+          "title": "测试单"
+        },
+        {
+          "id": "stories",
+          "title": "需求"
+        },
+        {
+          "id": "builds",
+          "title": "版本"
+        }
+      ],
+      "tools": {
+        "get_current_user": {
+          "toolset": "metadata",
+          "access": "read"
+        },
+        "list_products": {
+          "toolset": "metadata",
+          "access": "read"
+        },
+        "list_modules": {
+          "toolset": "metadata",
+          "access": "read"
+        },
+        "list_bugs": {
+          "toolset": "bugs",
+          "access": "read"
+        },
+        "get_bug": {
+          "toolset": "bugs",
+          "access": "read"
+        },
+        "list_testtasks": {
+          "toolset": "testing",
+          "access": "read"
+        },
+        "list_my_testtasks": {
+          "toolset": "testing",
+          "access": "read"
+        },
+        "get_testtask": {
+          "toolset": "testing",
+          "access": "read"
+        },
+        "list_testtask_cases": {
+          "toolset": "testing",
+          "access": "read"
+        },
+        "create_bug": {
+          "toolset": "bugs",
+          "access": "write"
+        },
+        "resolve_bug": {
+          "toolset": "bugs",
+          "access": "write"
+        },
+        "close_bug": {
+          "toolset": "bugs",
+          "access": "write"
+        },
+        "assign_bug": {
+          "toolset": "bugs",
+          "access": "write"
+        },
+        "start_testtask": {
+          "toolset": "testing",
+          "access": "write"
+        },
+        "block_testtask": {
+          "toolset": "testing",
+          "access": "write"
+        },
+        "close_testtask": {
+          "toolset": "testing",
+          "access": "write"
+        },
+        "activate_testtask": {
+          "toolset": "testing",
+          "access": "write"
+        },
+        "create_testtask": {
+          "toolset": "testing",
+          "access": "write"
+        },
+        "edit_testtask": {
+          "toolset": "testing",
+          "access": "write"
+        },
+        "search_bugs": {
+          "toolset": "bugs",
+          "access": "read"
+        },
+        "edit_bug": {
+          "toolset": "bugs",
+          "access": "write"
+        },
+        "confirm_bug": {
+          "toolset": "bugs",
+          "access": "write"
+        },
+        "list_builds": {
+          "toolset": "builds",
+          "access": "read"
+        },
+        "list_tasks": {
+          "toolset": "metadata",
+          "access": "read"
+        },
+        "list_users": {
+          "toolset": "metadata",
+          "access": "read"
+        },
+        "get_bug_form_options": {
+          "toolset": "bugs",
+          "access": "read"
+        },
+        "get_testtask_form_options": {
+          "toolset": "testing",
+          "access": "read"
+        },
+        "export_bugs": {
+          "toolset": "bugs",
+          "access": "read"
+        },
+        "list_stories": {
+          "toolset": "stories",
+          "access": "read"
+        },
+        "get_story": {
+          "toolset": "stories",
+          "access": "read"
+        },
+        "list_story_modules": {
+          "toolset": "stories",
+          "access": "read"
+        },
+        "list_projects": {
+          "toolset": "stories",
+          "access": "read"
+        },
+        "list_project_stories": {
+          "toolset": "stories",
+          "access": "read"
+        },
+        "create_build": {
+          "toolset": "builds",
+          "access": "write"
+        },
+        "link_build_stories": {
+          "toolset": "builds",
+          "access": "write"
+        },
+        "create_story": {
+          "toolset": "stories",
+          "access": "write"
+        },
+        "get_story_form_options": {
+          "toolset": "stories",
+          "access": "read"
+        }
+      }
+    }
+  ],
+  "localizations": {
+    "en": {
+      "name": "ZenTao Pro",
+      "description": "Manage ZenTao bugs, builds, stories, test requests and per-connection MCP permissions inside DBX.",
+      "contributions": {
+        "com.ux168.zentao.connection": {
+          "label": "ZenTao Pro",
+          "description": "Connect to ZenTao Pro using SSO, a local account or a session cookie.",
+          "fields": {
+            "display_name": {
+              "label": "Connection name"
+            },
+            "scheme": {
+              "label": "Protocol",
+              "options": {
+                "https": "HTTPS",
+                "http": "HTTP (intranet)"
+              }
+            },
+            "host": {
+              "label": "Host"
+            },
+            "port": {
+              "label": "Port"
+            },
+            "base_path": {
+              "label": "Context path"
+            },
+            "auth_mode": {
+              "label": "Authentication",
+              "options": {
+                "sso": "SSO password-less sign-in (recommended)",
+                "cookie": "Session cookie (paste manually)",
+                "password": "ZenTao local account"
+              }
+            },
+            "sso_portal": {
+              "label": "Login centre URL",
+              "description": "Used to fetch a fresh ZenTao session when the old one expires."
+            },
+            "session_cookie": {
+              "label": "Session cookie",
+              "placeholder": "Paste the zentaosid value after signing in",
+              "description": "Kept in the local sidecar memory only; paste a fresh one when it expires."
+            },
+            "username": {
+              "label": "Username"
+            },
+            "password": {
+              "label": "Password",
+              "description": "Exchanged for a ZenTao session at the login centre; kept on this machine only."
+            },
+            "connect_timeout_secs": {
+              "label": "Connect / login timeout (seconds)"
+            },
+            "request_timeout_secs": {
+              "label": "Request timeout (seconds)"
+            },
+            "page_size": {
+              "label": "Default page size"
+            },
+            "read_only": {
+              "label": "Read-only mode"
+            },
+            "insecure_skip_verify": {
+              "label": "Skip TLS certificate verification"
+            },
+            "keep_alive_secs": {
+              "label": "Session keep-alive interval (seconds, 0 disables)"
+            }
+          }
+        },
+        "com.ux168.zentao.workbench": {
+          "label": "ZenTao Pro",
+          "description": "Manage bugs, builds, stories and test requests."
+        }
+      }
+    },
+    "zh-CN": {
+      "name": "禅道 Pro",
+      "description": "在 DBX 内管理禅道 Bug、版本、需求和测试单，按连接配置 AI / MCP 权限。",
+      "contributions": {
+        "com.ux168.zentao.connection": {
+          "label": "禅道 Pro 连接",
+          "description": "使用账号密码、SSO 或会话 Cookie 连接禅道 Pro。"
+        },
+        "com.ux168.zentao.workbench": {
+          "label": "禅道 Pro",
+          "description": "管理禅道 Bug、版本、需求与测试单。"
+        }
+      }
+    }
+  }
+}

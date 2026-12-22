@@ -1,0 +1,10 @@
+{
+  "name": "YApi",
+  "description": "浏览 YApi 分组和项目，编写接口文档和项目 Wiki。",
+  "icon": "assets/plugin.svg",
+  "tags": ["yapi", "api", "mcp"],
+  "permissions": ["host.workbench"],
+  "source": "https://github.com/shallowdream1997/dbx-mcp/tree/yapi-v0.1.1/yapi",
+  "homepage": "https://github.com/shallowdream1997/dbx-mcp",
+  "license": "Proprietary"
+}

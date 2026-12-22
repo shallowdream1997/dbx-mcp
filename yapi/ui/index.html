@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>YApi 文档</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="topbar">
+    <strong>YApi 文档</strong><span id="connection"></span>
+    <button id="refresh" type="button">刷新</button>
+  </header>
+  <p id="notice" role="status" hidden></p>
+  <main>
+    <aside id="explorer" aria-label="分组与项目">
+      <div class="section-head"><h2>分组与项目</h2><span id="groupCount" class="muted"></span></div>
+      <input id="projectSearch" type="search" placeholder="搜索分组或项目" aria-label="搜索分组或项目">
+      <div id="groups"></div>
+    </aside>
+    <section id="sidebar" aria-label="接口目录">
+      <div class="section-head"><h2>接口目录</h2><button id="create" class="primary" disabled>新增接口</button></div>
+      <p id="currentProject" class="muted">请选择项目</p>
+      <div id="search" role="search"><input id="keyword" type="search" placeholder="搜索标题、路径或方法" aria-label="搜索接口"><button type="button" id="searchButton">搜索</button></div>
+      <div id="pager" hidden><span id="pageInfo"></span><button id="prev">上一页</button><button id="next">下一页</button></div>
+      <div id="items" aria-label="接口列表"></div>
+    </section>
+    <article>
+      <nav aria-label="文档类型">
+        <button id="interfacesTab" type="button" aria-pressed="true">接口文档</button>
+        <button id="wikiTab" type="button" aria-pressed="false">项目 Wiki</button>
+      </nav>
+      <div class="section-head"><h1 id="docTitle">选择接口文档</h1><button id="edit" hidden>编辑</button></div>
+      <div id="document"></div>
+    </article>
+  </main>
+  <dialog id="editor">
+    <form id="draft">
+      <header class="dialog-head"><h2 id="editTitle"></h2><button type="button" id="cancel">关闭</button></header>
+      <fieldset id="fields">
+        <div id="identity" class="grid">
+          <label class="wide">接口标题<input name="title" required></label>
+          <label>接口分类<select name="catid" required></select></label>
+          <label>状态<select name="status"><option value="undone">未完成</option><option value="done">已完成</option></select></label>
+          <label>HTTP 方法<input name="method" list="methods" required><datalist id="methods"><option>GET</option><option>POST</option><option>PUT</option><option>PATCH</option><option>DELETE</option><option>HEAD</option><option>OPTIONS</option></datalist></label>
+          <label>接口路径<input name="path" placeholder="/orders/{id}" required></label>
+        </div>
+        <label>正文 · Markdown<textarea name="markdown" rows="8"></textarea></label>
+        <p id="legacy" class="muted" hidden>原文采用富文本。修改正文时将以 Markdown 保存。</p>
+        <div id="protocol">
+          <details><summary>路径参数、查询参数与请求头</summary><div id="paramFields"></div></details>
+          <details><summary>请求体与响应</summary>
+            <div class="grid">
+              <label>请求体格式<select name="req_body_type"><option value="" disabled>未指定</option><option>json</option><option>form</option><option>text</option><option>file</option><option>raw</option></select></label>
+              <label class="check"><input type="checkbox" name="req_body_is_json_schema">请求体使用 JSON Schema</label>
+            </div>
+            <div id="formField"></div>
+            <label>请求体示例或 Schema<textarea class="code" name="req_body_other" rows="5" spellcheck="false"></textarea></label>
+            <div class="grid">
+              <label>响应格式<select name="res_body_type"><option>json</option><option>text</option><option>xml</option><option>raw</option><option>json-schema</option></select></label>
+              <label class="check"><input type="checkbox" name="res_body_is_json_schema">响应使用 JSON Schema</label>
+            </div>
+            <label>响应示例或 Schema<textarea class="code" name="res_body" rows="6" spellcheck="false"></textarea></label>
+          </details>
+          <details><summary>标签与自定义字段</summary><div id="tagsField"></div><label>自定义字段<input name="custom_field_value"></label></details>
+        </div>
+      </fieldset>
+      <footer><span id="saveStatus" role="status"></span><button class="primary" id="save" type="button">保存到 YApi</button></footer>
+    </form>
+  </dialog>
+  <script src="app.js"></script>
+</body>
+</html>
