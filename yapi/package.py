@@ -69,3 +69,14 @@ if __name__ == "__main__":
     checksums = [package("darwin-arm64", "darwin", "arm64"), package("windows-x64", "windows", "amd64")]
     (DIST / "SHA256SUMS").write_text("\n".join(checksums) + "\n", encoding="utf-8")
     print("\n".join(checksums))
+    manifest = json.loads((ROOT / "manifest.json").read_bytes())
+    release = {"plugin": {key: manifest[key] for key in ("id", "name", "description", "publisher", "version", "permissions")},
+               "artifacts": []}
+    for target in ("darwin-arm64", "windows-x64"):
+        stem = f"{manifest['id']}-{manifest['version']}-{target}"
+        package_path = DIST / f"{stem}.dbxp"
+        artifact = {"target": target, "url": package_path.name,
+                    "sha256": sha256(package_path.read_bytes()), "size": package_path.stat().st_size}
+        (DIST / f"{stem}.artifact.json").write_bytes(encode(artifact))
+        release["artifacts"].append(artifact)
+    (DIST / "release-candidates.json").write_bytes(encode(release))

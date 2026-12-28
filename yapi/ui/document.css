@@ -1,0 +1,86 @@
+.yd { width: 100%; min-width: 0; color: var(--text); font-size: 13px; line-height: 1.55; container-type: inline-size; }
+.yd * { box-sizing: border-box; }
+.yd .spacer { flex:1; }
+.yd .yd-bar, .yd .yd-row, .yd .yd-picker, .yd .yd-check {
+  display: flex; flex-wrap: wrap; align-items: center; min-width: 0; gap: 8px;
+}
+.yd .yd-bar {
+  position: sticky; top: 0; z-index: 4; background: var(--canvas); padding: 9px 16px; border-bottom: 1px solid var(--line);
+}
+.yd .yd-name { min-width: 80px; max-width: 38%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 14px; margin-right: 5px; }
+.yd .yd-picker { border: 1px solid var(--line); padding: 2px; gap: 3px; background: var(--soft); border-radius: 6px; align-self: flex-start; }
+.yd .yd-picker button { border: 0; background: transparent; color: var(--muted); padding: 4px 12px; border-radius: 4px; }
+.yd .yd-picker button[aria-pressed=true] { color: var(--accent); font-weight: 600; background: var(--canvas); box-shadow: 0 1px 3px #152b541c; }
+.yd .yd-main, .yd .yd-stack, .yd .yd-section { display:flex; flex-direction: column; min-width: 0; gap: 12px; }
+.yd .yd-main { padding: 16px 20px 44px; gap: 22px; }
+.yd .yd-title { margin: 0; line-height: 1.15; font-size: 15px; font-weight: 600; border-left: 3px solid var(--accent); padding-left: 9px; }
+.yd .yd-section h3 { margin: 0; font-size: 13px; font-weight: 600; }
+.yd .yd-error { color: var(--danger); background: var(--danger-soft); padding: 10px 18px; overflow-wrap: anywhere; }
+.yd .yd-hint { color: var(--muted); font-size: 12px; overflow-wrap: anywhere; }
+.yd .yd-meta, .yd .yd-grid {
+  margin: 0; display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 14px 24px; background: var(--soft);
+  padding: 15px 18px; border-radius: 6px; border: 1px solid var(--line);
+}
+.yd .yd-meta > div { display:grid; align-items:baseline; grid-template-columns: 76px minmax(0,1fr); }
+.yd .yd-meta dt { font-size: 12px; color: var(--muted); overflow-wrap: anywhere; }
+.yd .yd-meta dd { margin:0; overflow-wrap:anywhere; }
+.yd .yd-wide { grid-column:1/-1; }
+.yd .yd-anchor { color:var(--accent); }
+.yd .yd-chip { width: fit-content; font-size: 12px; line-height: 1.4; padding: 2px 7px; border: 0; border-radius: 4px; background: var(--blue-soft); color: var(--accent); white-space: normal; overflow-wrap:anywhere; }
+.yd .yd-chip.yd-done { color: var(--ok); background: var(--ok-soft); }
+.yd .yd-chip.yd-required { color:var(--danger); background:var(--danger-soft); }
+.yd .yd-chip.yd-warn { color:var(--warn); background:var(--warn-soft); }
+.yd button.yd-copy, .yd .yd-toggle { color:var(--accent); padding: 0 3px; border: 0; background: transparent; font-size: 12px; }
+.yd .yd-toggle, .yd .yd-leaf { width: 16px; color: var(--muted); }
+.yd .yd-table { border: 1px solid var(--line); border-radius: 6px; width:100%; overflow:auto; }
+.yd .yd-table table, .yd .yd-rich table { width:100%; table-layout:auto; border-collapse:collapse; font-size:13px; text-align:left; }
+.yd .yd-table th, .yd .yd-table td, .yd .yd-rich td, .yd .yd-rich th {
+  position:static; padding: 8px 12px; border:0; border-right:1px solid var(--line); border-bottom:1px solid var(--line);
+  overflow-wrap:anywhere; white-space:pre-wrap; vertical-align:middle;
+}
+.yd .yd-table th, .yd .yd-rich th { background:var(--soft); font-size:12px; font-weight:600; white-space:nowrap; }
+.yd .yd-table td:first-child { min-width: 145px; }
+.yd .yd-table tr:last-child td { border-bottom:0; }
+.yd .yd-table :is(th,td):last-child { border-right:0; }
+.yd .yd-table tr:hover td { background:var(--soft); }
+.yd :is(code,pre), .yd .yd-source, .yd .yd-path input { font:12.5px/1.65 ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace; }
+.yd .yd-row code { min-width:0; overflow-wrap:anywhere; }
+.yd .yd-table td code { flex:1; }
+.yd .yd-table textarea[name=schema_description] { width:100%; min-width:150px; resize:vertical; }
+.yd .yd-code, .yd .yd-rich pre, .yd .yd-source {
+  display:block; width:100%; margin:0; padding:12px 14px; border:1px solid var(--line); border-radius:6px; color:var(--text);
+  max-height:68vh; overflow:auto; background:var(--soft); white-space:pre; tab-size:2;
+}
+.yd .yd-rich { overflow:auto; overflow-wrap:anywhere; line-height:1.7; }
+.yd .yd-rich blockquote { background:var(--soft); border-left:3px solid var(--line); padding:6px 12px; margin:8px 0; }
+.yd .yd-rich :is(p, h1, h2, h3, h4, ul, ol, pre) { margin: 6px 0; }
+.yd .yd-rich h1 { font-size:20px; }
+.yd .yd-rich h2 { font-size:17px; }
+.yd .yd-rich h3 { font-size:15px; }
+.yd .yd-rich table { border:1px solid var(--line); }
+.yd .yd-rich p code { color:var(--accent); background:var(--blue-soft); padding:2px 4px; }
+.yd .yd-field { display:grid; gap:4px; min-width:0; }
+.yd .yd-field input, .yd .yd-field select { width:100%; }
+.yd .yd-path { flex-wrap:nowrap; }
+.yd .yd-path input[name=method] { flex:0 0 130px; }
+.yd .yd-path input[name=path] { flex:1; }
+.yd .yd-check { gap:5px; margin-right:12px; }
+.yd .yd-check input { accent-color:var(--accent); margin:0; width:15px; height:15px; }
+.yd .yd-params td { padding:6px; }
+.yd .yd-params input, .yd .yd-params textarea { display:block; width:100%; min-width:110px; padding:5px 8px; }
+.yd .yd-params textarea { resize:vertical; min-height:32px; }
+.yd .yd-source { resize:vertical; background:var(--canvas); min-height:136px; }
+.yd input[readonly] { color:var(--muted); background:var(--soft); }
+.yd .yd-remove { color:var(--danger); }
+.yd .yd-question { width:min(380px,88vw); padding:20px; border:1px solid var(--line); background:var(--canvas); color:var(--text); border-radius:8px; }
+.yd .yd-question p { margin:12px 0 18px; }
+.yd .yd-question::backdrop { background:#18203450; }
+.yd .yd-clip { position:fixed; left:-9999px; }
+@container (max-width:730px) {
+  .yd .yd-meta,.yd .yd-grid { grid-template-columns: minmax(0,1fr); padding:12px; gap:10px; }
+  .yd .yd-main { padding:12px 10px 40px; }
+  .yd .yd-bar { padding:8px; }
+  .yd .yd-path { flex-wrap:wrap; }
+  .yd .yd-path input[name=path] { flex-basis:100%; }
+  .yd .yd-name { max-width:46%; }
+}

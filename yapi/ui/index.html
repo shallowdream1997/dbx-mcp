@@ -2,72 +2,63 @@
 <html lang="zh-CN">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>YApi 文档</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>YApi · 接口文档</title>
   <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="admin.css">
+  <link rel="stylesheet" href="document.css">
 </head>
 <body>
-  <header class="topbar">
-    <strong>YApi 文档</strong><span id="connection"></span>
-    <button id="refresh" type="button">刷新</button>
+  <header id="topbar">
+    <button id="home" title="返回默认分组" aria-label="返回默认分组"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><rect width="24" height="24" rx="6" fill="#275be5"/><path d="m6 7 6 6 6-6m-6 6v5" stroke="#fff" stroke-width="2.4" fill="none" stroke-linecap="round"/><g fill="#acf1ff"><circle cx="6" cy="7" r="2"/><circle cx="18" cy="7" r="2"/><circle cx="12" cy="18" r="2"/></g></svg>YApi</button>
+    <div class="location">
+      <select id="group" aria-label="切换分组" disabled></select>
+      <span class="slash">/</span>
+      <select id="project" aria-label="切换项目" disabled></select>
+    </div>
+    <div class="spacer"></div>
+    <form id="jump" role="search">
+      <input id="jump-target" type="search" aria-label="项目 ID 或 YApi 链接" placeholder="项目 ID 或 YApi 链接" autocomplete="off" required>
+      <button type="submit" title="打开项目、分类或接口">打开</button>
+    </form>
+    <span class="read-only" id="read-only" hidden>只读连接</span>
+    <button id="permissions-open" disabled>AI/MCP · 权限设置</button>
+    <button id="refresh" disabled><svg aria-hidden="true" viewBox="0 0 20 20" width="15" height="15"><path d="M16 8a6.5 6.5 0 1 0 .1 4M16 3.5V8h-4.5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>刷新</button>
   </header>
-  <p id="notice" role="status" hidden></p>
-  <main>
-    <aside id="explorer" aria-label="分组与项目">
-      <div class="section-head"><h2>分组与项目</h2><span id="groupCount" class="muted"></span></div>
-      <input id="projectSearch" type="search" placeholder="搜索分组或项目" aria-label="搜索分组或项目">
-      <div id="groups"></div>
-    </aside>
-    <section id="sidebar" aria-label="接口目录">
-      <div class="section-head"><h2>接口目录</h2><button id="create" class="primary" disabled>新增接口</button></div>
-      <p id="currentProject" class="muted">请选择项目</p>
-      <div id="search" role="search"><input id="keyword" type="search" placeholder="搜索标题、路径或方法" aria-label="搜索接口"><button type="button" id="searchButton">搜索</button></div>
-      <div id="pager" hidden><span id="pageInfo"></span><button id="prev">上一页</button><button id="next">下一页</button></div>
-      <div id="items" aria-label="接口列表"></div>
-    </section>
-    <article>
-      <nav aria-label="文档类型">
-        <button id="interfacesTab" type="button" aria-pressed="true">接口文档</button>
-        <button id="wikiTab" type="button" aria-pressed="false">项目 Wiki</button>
-      </nav>
-      <div class="section-head"><h1 id="docTitle">选择接口文档</h1><button id="edit" hidden>编辑</button></div>
-      <div id="document"></div>
-    </article>
-  </main>
-  <dialog id="editor">
-    <form id="draft">
-      <header class="dialog-head"><h2 id="editTitle"></h2><button type="button" id="cancel">关闭</button></header>
-      <fieldset id="fields">
-        <div id="identity" class="grid">
-          <label class="wide">接口标题<input name="title" required></label>
-          <label>接口分类<select name="catid" required></select></label>
-          <label>状态<select name="status"><option value="undone">未完成</option><option value="done">已完成</option></select></label>
-          <label>HTTP 方法<input name="method" list="methods" required><datalist id="methods"><option>GET</option><option>POST</option><option>PUT</option><option>PATCH</option><option>DELETE</option><option>HEAD</option><option>OPTIONS</option></datalist></label>
-          <label>接口路径<input name="path" placeholder="/orders/{id}" required></label>
-        </div>
-        <label>正文 · Markdown<textarea name="markdown" rows="8"></textarea></label>
-        <p id="legacy" class="muted" hidden>原文采用富文本。修改正文时将以 Markdown 保存。</p>
-        <div id="protocol">
-          <details><summary>路径参数、查询参数与请求头</summary><div id="paramFields"></div></details>
-          <details><summary>请求体与响应</summary>
-            <div class="grid">
-              <label>请求体格式<select name="req_body_type"><option value="" disabled>未指定</option><option>json</option><option>form</option><option>text</option><option>file</option><option>raw</option></select></label>
-              <label class="check"><input type="checkbox" name="req_body_is_json_schema">请求体使用 JSON Schema</label>
-            </div>
-            <div id="formField"></div>
-            <label>请求体示例或 Schema<textarea class="code" name="req_body_other" rows="5" spellcheck="false"></textarea></label>
-            <div class="grid">
-              <label>响应格式<select name="res_body_type"><option>json</option><option>text</option><option>xml</option><option>raw</option><option>json-schema</option></select></label>
-              <label class="check"><input type="checkbox" name="res_body_is_json_schema">响应使用 JSON Schema</label>
-            </div>
-            <label>响应示例或 Schema<textarea class="code" name="res_body" rows="6" spellcheck="false"></textarea></label>
-          </details>
-          <details><summary>标签与自定义字段</summary><div id="tagsField"></div><label>自定义字段<input name="custom_field_value"></label></details>
-        </div>
-      </fieldset>
-      <footer><span id="saveStatus" role="status"></span><button class="primary" id="save" type="button">保存到 YApi</button></footer>
+  <div id="tabbar"><nav id="tabs" aria-label="工作台导航"></nav><div class="spacer"></div><button class="link" id="native" hidden>在 YApi 打开 ↗</button></div>
+  <div id="banner" role="alert" hidden></div>
+  <main id="view"></main>
+  <dialog id="category-dialog" class="y-modal">
+    <form id="category-form">
+      <header><h2 id="category-title">添加分类</h2></header>
+      <section><label>分类名称<input name="name" required maxlength="120" autocomplete="off"></label>
+      <label>分类简介<textarea name="desc" rows="5"></textarea></label><div id="category-error" class="error" hidden></div></section>
+      <footer><button type="button" id="category-cancel">取消</button><button id="category-save" class="primary">保存分类</button></footer>
     </form>
   </dialog>
+  <dialog id="permissions" aria-labelledby="permissions-title">
+    <header>
+      <div><small id="permissions-connection"></small><h2 id="permissions-title">AI/MCP</h2></div>
+      <div class="spacer"></div>
+      <button id="permissions-close" class="icon" aria-label="关闭权限设置">×</button>
+    </header>
+    <nav aria-label="权限设置">
+      <button id="policy-tab" aria-pressed="true">权限配置</button>
+      <button id="audit-tab" aria-pressed="false">调用记录</button>
+    </nav>
+    <div id="permissions-content"></div>
+    <div class="error" id="permissions-error" role="alert" hidden></div>
+    <footer>
+      <button id="permissions-reload">重新读取</button>
+      <div class="spacer"></div>
+      <button id="permissions-cancel">关闭</button>
+      <button class="primary" id="permissions-save" disabled>保存权限</button>
+    </footer>
+  </dialog>
+  <div id="toast" role="status" hidden></div>
+  <script src="document.js"></script>
+  <script src="admin.js"></script>
+  <script src="permissions.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

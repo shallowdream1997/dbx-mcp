@@ -102,6 +102,21 @@ func (h *handler) Handle(_ sdk.RequestContext, method string, raw json.RawMessag
 		}
 		return object{"success": true}, nil
 	}
+	if method == "mcp/settings/get" || method == "mcp/settings/set" || method == "yapi/audit" {
+		id := stringValue(p["connectionId"])
+		rawSession, ok := h.sessions.Load(id)
+		if !ok || id == "" {
+			return result(false, nil, errors.New("请先在 DBX 中打开 YApi 连接"))
+		}
+		s := rawSession.(*session)
+		s.Lock()
+		defer s.Unlock()
+		if s.client == nil {
+			return result(false, nil, errors.New("当前连接已断开"))
+		}
+		v, err := mcpSettings(id, method, p, s.client.cfg.readOnly)
+		return result(false, v, err)
+	}
 	name := strings.TrimPrefix(method, "yapi/")
 	args := p
 	if external {
@@ -112,6 +127,10 @@ func (h *handler) Handle(_ sdk.RequestContext, method string, raw json.RawMessag
 		delete(args, "connectionId")
 	}
 	t := findTool(name)
+	internal := !external && t == nil
+	if internal {
+		t = workbenchTool(name)
+	}
 	if t == nil {
 		return result(external, nil, errors.New("未知 YApi 工具"))
 	}
@@ -121,33 +140,59 @@ func (h *handler) Handle(_ sdk.RequestContext, method string, raw json.RawMessag
 	if id == "" {
 		return result(external, nil, errors.New("请从 DBX 的 YApi 连接打开"))
 	}
-	s := h.session(id)
-	s.Lock()
-	defer s.Unlock()
 	if external {
+		if stringValue(conn["id"]) == "" {
+			return result(true, nil, errors.New("需要已授权的 YApi 连接"))
+		}
 		cfg, err := configuration(conn)
 		if err != nil {
 			return result(true, nil, err)
 		}
-		if s.client == nil || s.client.cfg != cfg {
-			s.client = nil
-			c := newClient(cfg)
-			if err := c.login(); err != nil {
-				return result(true, nil, err)
-			}
-			s.client = c
+		c := newClient(cfg)
+		c.mcpID, c.mcpName = id, name
+		err = c.authorizeMCP(id, name)
+		var v any
+		if err == nil {
+			err = c.login()
 		}
+		if err == nil {
+			v, err = c.run(t, args)
+		}
+		scope := selectFields(args, "project_id", "id")
+		if name == "create_interface" && err == nil {
+			scope["id"] = record(v)["id"]
+		}
+		if auditErr := appendAudit(id, name, err == nil, scope, c.grants); auditErr != nil && err == nil {
+			if out := record(v); out != nil {
+				out["warning"] = "请求成功，但本地调用记录未保存"
+			}
+		}
+		return result(true, v, err)
 	}
+	rawSession, ok := h.sessions.Load(id)
+	if !ok {
+		return result(false, nil, errors.New("请先在 DBX 中打开 YApi 连接"))
+	}
+	s := rawSession.(*session)
+	s.Lock()
+	defer s.Unlock()
 	if s.client == nil {
-		return result(external, nil, errors.New("请先在 DBX 中打开 YApi 连接"))
+		return result(false, nil, errors.New("当前连接已断开"))
+	}
+	if t.write && s.client.cfg.readOnly {
+		return result(false, nil, errors.New("此 YApi 连接为只读"))
+	}
+	if internal {
+		v, err := s.client.workbench(t, args)
+		return result(false, v, err)
 	}
 	v, err := s.client.run(t, args)
-	return result(external, v, err)
+	return result(false, v, err)
 }
 
 func main() {
 	server := sdk.NewServer(sdk.Metadata{
-		ID: "com.ux168.yapi", Version: "0.1.1", Capabilities: []string{"connections", "mcp"},
+		ID: "com.ux168.yapi", Version: "0.2.0", Capabilities: []string{"connections", "mcp"},
 	}, &handler{})
 	if err := server.Serve(); err != nil {
 		log.Fatal(err)

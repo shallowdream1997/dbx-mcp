@@ -1,5 +1,6 @@
 """Exercise a packaged sidecar against a local YApi fixture, or serve the fixture for UI tests."""
 import json
+import os
 from http.cookies import SimpleCookie
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -21,8 +22,8 @@ class YApiFixture(ThreadingHTTPServer):
         self.wiki = None
         self.groups = [
             {"_id": 769, "group_name": "个人空间", "type": "private"},
-            {"_id": 781, "group_name": "PA业务", "type": "public"},
-            {"_id": 781, "group_name": "PA业务", "type": "public"},
+            {"_id": 781, "group_name": "示例分组", "type": "public"},
+            {"_id": 781, "group_name": "示例分组", "type": "public"},
         ]
         self.projects = [
             {"_id": 10, "group_id": 769, "name": "订单", "basepath": "/v1"},
@@ -94,6 +95,9 @@ class Routes(BaseHTTPRequestHandler):
             category = state.category if project_id == 10 else state.business_category
             return self.respond([{**category, "list": [d for d in state.docs.values()
                                                        if d["project_id"] == project_id]}])
+        if url.path=="/api/interface/list":
+            assert params.get("page") and params["limit"][0].isdigit()
+            return self.respond({"list":[{"_id":31,"project_id":10,"catid":20,"api_opened":True}]})
         if url.path == "/api/interface/get":
             return self.respond(state.docs.get(int(params["id"][0])))
         if url.path == "/api/plugin/wiki_desc/get" and params.get("project_id") == ["10"]:
@@ -135,7 +139,7 @@ def check(package_path, fixture, directory):
         binary.chmod(0o755)
     conn = {"id": "test-yapi", "username": "demo@example.test", "connection_secrets": {"password": "fixture-only"},
             "external_config": {"group_url": fixture.base + "/group/769"}}
-    with subprocess.Popen([str(binary)], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True) as proc:
+    with subprocess.Popen([str(binary)], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True, env={**os.environ,"DBX_PLUGIN_DATA_DIR":str(Path(directory)/"auth")}) as proc:
         sequence = 0
 
         def request(method, params):
@@ -174,18 +178,32 @@ def check(package_path, fixture, directory):
             fixture.session += 1  # Expire the active cookie before a read.
             assert call("list_projects", {}) == listing
             groups = call("list_groups", {})
-            assert [(g["_id"], g["name"]) for g in groups["groups"]] == [(769, "个人空间"), (781, "PA业务")]
+            assert [(g["_id"], g["name"]) for g in groups["groups"]] == [(769, "个人空间"), (781, "示例分组")]
             assert groups["default_group"] == 769
             assert [p["_id"] for p in call("list_projects", {"group_id": 781})["projects"]] == [12, 13]
             assert [p["_id"] for p in call("list_projects", {"group_id": 781, "keyword": "业务"})["projects"]] == [12]
             call("list_projects", {"group_id": 900}, "无法访问")
-            assert call("list_categories", {"project_id": 12})["categories"] == [fixture.business_category]
+            cats = call("list_categories", {"project_id": 12})["categories"]
+            assert len(cats)==1 and len(cats[0].pop("revision"))==64 and cats[0]==fixture.business_category
             assert call("list_interfaces", {"project_id": 12})["count"] == 36
             assert len(call("list_interfaces", {"project_id": 12, "page": 2, "limit": 30})["list"]) == 6
             business = call("get_interface", {"project_id": 12, "id": 41})
             assert business["req_query"][0]["desc"] == "包含字段" and business["res_body"] == '{"code":0}'
             project = {"project_id": 10}
-            assert call("list_categories", project)["categories"] == [fixture.category]
+            cats = call("list_categories", project)["categories"]
+            assert len(cats)==1 and len(cats[0].pop("revision"))==64 and cats[0]==fixture.category
+            context={"connectionId":conn["id"]}
+            assert init["plugin"]["version"]==manifest["version"]=="0.2.0"
+            policy=request("mcp/settings/get", context)["result"]["policy"]
+            assert set(policy["allowedTools"])=={k for k,decl in declarations.items() if decl["access"]=="read"}
+            call("update_interface",{**project,"id":31,"title":"fail"},"未授权")
+            for internal in ("add_member","list_members","update_project_settings","render_markdown","interface_catalog"):
+                call(internal,{},"未知")
+            assert "error" in request("mcp/settings/set",{**context,"allowedTools":["add_member"],"enabled":True,"revision":0})
+            assert request("mcp/settings/set",{**context,"allowedTools":list(declarations),"enabled":True,"revision":0})["result"]["policy"]["revision"]==1
+            assert request("yapi/render_markdown",{**context,"markdown":"**预览**"})["result"]["desc"].strip()=="<p><strong>预览</strong></p>"
+            catalog=request("yapi/interface_catalog",{**context,**project})["result"]
+            assert catalog["categories"][0]["count"]==catalog["count"]==1 and catalog["list"][0]["api_opened"] is True
             assert call("list_interfaces", {**project, "keyword": "PoSt", "catid": 20})["count"] == 1
             assert call("list_interfaces", {**project, "page": 2, "limit": 1})["list"] == []
             call("list_interfaces", {"project_id": 11}, "无法访问")
@@ -232,6 +250,11 @@ def check(package_path, fixture, directory):
             call("save_project_wiki", {**project, "markdown": "新版", "expected_revision": wiki["revision"]})
             call("save_project_wiki", {**project, "markdown": "旧版", "expected_revision": wiki["revision"]}, "已更新")
             assert call("get_project_wiki", project)["markdown"] == "新版"
+            entries = request("yapi/audit",context)["result"]["entries"]
+            assert any(e.get("interface_id")==31 and e["success"] and e.get("revision")==1 for e in entries)
+            assert any(e["tool"]=="create_interface" and e.get("interface_id")==created["id"] for e in entries)
+            assert all(set(e)<={"time","tool","success","interface_id","project_id","revision"} for e in entries)
+            call("update_interface",{**target,"title":"blocked"},"只读",{**conn,"external_config":{**conn["external_config"],"read_only":True}})
             assert request("connection/disconnect", {"connection": conn})["result"]["success"]
             assert "error" in request("yapi/list_projects", {"connectionId": conn["id"]})
         finally:

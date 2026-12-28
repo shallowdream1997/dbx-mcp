@@ -3,12 +3,12 @@
   "manifest_version": 1,
   "id": "com.ux168.yapi",
   "name": "YApi",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "publisher": "ux168",
-  "description": "浏览 YApi 分组和项目，编写接口文档和项目 Wiki",
+  "description": "按分组和项目浏览接口与分类，预览和编辑文档，管理成员与设置。作者 angang.zhou。",
   "icon": "assets/plugin.svg",
   "engines": { "dbx": ">=0.6.79", "host_api": "1" },
-  "permissions": ["host.workbench"],
+  "permissions": ["host.workbench", "host.openUrl:https://sre-yapi.ux168.cn"],
   "entrypoints": {
     "backend": { "executable": "bin/darwin-arm64/dbx-plugin-yapi" },
     "ui": { "root": "ui", "entry": "ui/index.html" }
@@ -25,7 +25,7 @@
       "capabilities": ["test", "connect", "disconnect"],
       "fields": [
         { "key": "display_name", "label": "连接名称", "type": "text", "binding": "name", "default": "YApi", "required": true },
-        { "key": "group_url", "label": "默认分组地址", "type": "text", "binding": "config", "default": "https://sre-yapi.ux168.cn/group/769", "required": true },
+        { "key": "group_url", "label": "默认分组地址", "type": "text", "binding": "config", "required": true },
         { "key": "username", "label": "YApi 邮箱", "type": "text", "binding": "username", "required": true },
         { "key": "password", "label": "YApi 密码", "type": "password", "binding": "secret", "required": true }
       ]

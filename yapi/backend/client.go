@@ -24,6 +24,10 @@ func stringValue(v any) string { s, _ := v.(string); return s }
 func number(v any) int64 {
 	var s string
 	switch v := v.(type) {
+	case int64:
+		s = strconv.FormatInt(v, 10)
+	case int:
+		s = strconv.Itoa(v)
 	case json.Number:
 		s = v.String()
 	case string:
@@ -50,7 +54,7 @@ func configuration(connection object) (config, error) {
 	const groupMarker = "/group/"
 	u, err := url.Parse(rawURL)
 	if err != nil || u.Hostname() == "" || u.User != nil || (u.Scheme != "http" && u.Scheme != "https") {
-		return config{}, errors.New("请填写完整的 YApi 分组网址，如 https://sre-yapi.ux168.cn/group/769")
+		return config{}, errors.New("请填写完整的 YApi 分组网址，如 https://yapi.example.org/group/1")
 	}
 	path := strings.TrimRight(u.Path, "/")
 	cut := strings.LastIndex(path, groupMarker)
@@ -67,18 +71,26 @@ func configuration(connection object) (config, error) {
 	if cfg.email == "" || cfg.password == "" {
 		return config{}, errors.New("请在 DBX 连接中填写 YApi 邮箱和密码")
 	}
-	if value := connection["read_only"]; value != nil {
-		cfg.readOnly, err = strconv.ParseBool(fmt.Sprint(value))
-		if err != nil {
-			return config{}, errors.New("只读连接设置无效")
+	for _, src := range []object{connection, fields} {
+		for _, key := range []string{"read_only", "readOnly"} {
+			if value := src[key]; value != nil {
+				ro, err := strconv.ParseBool(fmt.Sprint(value))
+				if err != nil {
+					return config{}, errors.New("只读连接设置无效")
+				}
+				cfg.readOnly = cfg.readOnly || ro
+			}
 		}
 	}
 	return cfg, nil
 }
 
 type client struct {
-	cfg  config
-	http *http.Client
+	uid            int64
+	grants         *mcpPolicy
+	mcpID, mcpName string
+	cfg            config
+	http           *http.Client
 }
 
 func newClient(cfg config) *client {
@@ -158,7 +170,11 @@ type apiError struct {
 func (e *apiError) Error() string { return fmt.Sprintf("YApi（%d）%.300s", e.code, e.message) }
 
 func (c *client) login() error {
-	_, err := c.request(http.MethodPost, "/api/user/login", nil, object{"email": c.cfg.email, "password": c.cfg.password})
+	v, err := c.request(http.MethodPost, "/api/user/login", nil, object{"email": c.cfg.email, "password": c.cfg.password})
+	c.uid = number(record(v)["_id"])
+	if c.uid == 0 {
+		c.uid = number(record(v)["uid"])
+	}
 	return err
 }
 
@@ -167,6 +183,10 @@ func (c *client) get(path, key string, id int64) (any, error) {
 	if key != "" {
 		query.Set(key, strconv.FormatInt(id, 10))
 	}
+	return c.query(path, query)
+}
+
+func (c *client) query(path string, query url.Values) (any, error) {
 	v, err := c.request(http.MethodGet, path, query, nil)
 	if errors.Is(err, expired) {
 		if err = c.login(); err == nil {
@@ -177,6 +197,14 @@ func (c *client) get(path, key string, id int64) (any, error) {
 }
 
 func (c *client) write(path string, body object) (any, error) {
+	if c.cfg.readOnly {
+		return nil, errors.New("此 YApi 连接为只读")
+	}
+	if c.mcpID != "" {
+		if err := c.authorizeMCP(c.mcpID, c.mcpName); err != nil {
+			return nil, err
+		}
+	}
 	v, err := c.request(http.MethodPost, path, nil, body)
 	var rejected *apiError
 	if err != nil && !errors.As(err, &rejected) && !errors.Is(err, expired) {

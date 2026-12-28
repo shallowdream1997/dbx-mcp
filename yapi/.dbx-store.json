@@ -1,10 +1,23 @@
 {
   "name": "YApi",
-  "description": "浏览 YApi 分组和项目，编写接口文档和项目 Wiki。",
+  "description": "Browse and edit YApi documents, manage categories, members and settings, and control MCP access per connection. By angang.zhou.",
   "icon": "assets/plugin.svg",
-  "tags": ["yapi", "api", "mcp"],
-  "permissions": ["host.workbench"],
-  "source": "https://github.com/shallowdream1997/dbx-mcp/tree/yapi-v0.1.1/yapi",
+  "tags": [
+    "yapi",
+    "api",
+    "mcp"
+  ],
+  "permissions": [
+    "host.workbench",
+    "host.openUrl:https://sre-yapi.ux168.cn"
+  ],
+  "source": "https://github.com/shallowdream1997/dbx-mcp/tree/yapi-v0.2.0/yapi",
   "homepage": "https://github.com/shallowdream1997/dbx-mcp",
-  "license": "Proprietary"
+  "license": "Proprietary",
+  "localizations": {
+    "zh-CN": {
+      "name": "YApi",
+      "description": "按分组和项目浏览接口与分类，预览和编辑文档，管理成员、设置和 MCP 权限。作者 angang.zhou。"
+    }
+  }
 }

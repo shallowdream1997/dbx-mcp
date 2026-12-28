@@ -23,7 +23,7 @@ func options(values ...string) object {
 }
 
 func integerField(description string, max int64) object {
-	return object{"type": "integer", "description": description, "minimum": 1, "maximum": max}
+	return object{"type": "integer", "description": description, "minimum": int64(1), "maximum": max}
 }
 
 func arrayField(item object, description string) object {
@@ -65,6 +65,7 @@ var documentFields = object{
 	"req_body_form": parameters("表单参数", "type", "required", "value"), "req_body_other": textField("请求体示例或 JSON Schema 文本"),
 	"res_body_type": options("json", "text", "xml", "raw", "json-schema"), "res_body": textField("响应示例或 JSON Schema 文本"),
 	"req_body_is_json_schema": object{"type": "boolean"}, "res_body_is_json_schema": object{"type": "boolean"},
+	"api_opened": object{"type": "boolean", "description": "是否开放接口"}, "switch_notice": object{"type": "boolean", "description": "更新时通知项目成员"},
 	"custom_field_value": textField("项目自定义字段的值"),
 }
 
@@ -135,9 +136,11 @@ func validateObject(fields object, required []string, args object) error {
 func validateValue(key string, field object, v any) error {
 	switch field["type"] {
 	case "integer":
-		n := number(v)
-		if _, ok := v.(json.Number); !ok || n == 0 || n > field["maximum"].(int64) {
-			return fmt.Errorf("%s 应为 1 至 %d 之间的整数", key, field["maximum"])
+		num, ok := v.(json.Number)
+		n, err := num.Int64()
+		min, _ := field["minimum"].(int64)
+		if !ok || err != nil || n < min || n > field["maximum"].(int64) {
+			return fmt.Errorf("%s 应为 %d 至 %d 之间的整数", key, min, field["maximum"])
 		}
 	case "string":
 		s, ok := v.(string)

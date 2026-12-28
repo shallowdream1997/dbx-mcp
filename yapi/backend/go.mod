@@ -7,4 +7,4 @@ require (
 	github.com/yuin/goldmark v1.7.16
 )
 
-replace github.com/t8y2/dbx/plugins/sdk/go/dbx-plugin-sdk => ../../zentao-go/sdk/dbxpluginsdk
+replace github.com/t8y2/dbx/plugins/sdk/go/dbx-plugin-sdk => ../../zentao/backend/sdk/dbxpluginsdk

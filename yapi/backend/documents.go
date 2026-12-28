@@ -50,7 +50,7 @@ func (c *client) groups() (object, error) {
 	if !seen[c.cfg.group] {
 		groups = append(groups, object{"_id": c.cfg.group, "name": fmt.Sprintf("分组 %d", c.cfg.group)})
 	}
-	return object{"groups": groups, "default_group": c.cfg.group, "read_only": c.cfg.readOnly}, nil
+	return object{"groups": groups, "base_url": c.cfg.base, "default_group": c.cfg.group, "read_only": c.cfg.readOnly}, nil
 }
 
 func (c *client) checkGroup(id int64) error {
@@ -84,8 +84,17 @@ func (c *client) projects(groupID int64, keyword string) (object, error) {
 	projects := []object{}
 	for _, v := range rows {
 		p := record(v)
-		if number(p["group_id"]) == groupID && strings.Contains(strings.ToLower(stringValue(p["name"])), strings.ToLower(keyword)) {
-			projects = append(projects, selectFields(p, "_id", "name", "group_id", "basepath", "desc"))
+		if p["follow"] == true {
+			// Some YApi versions include the follow record ID as well.
+			if projectID := number(p["projectid"]); projectID > 0 {
+				p["_id"] = projectID
+			}
+			if stringValue(p["name"]) == "" {
+				p["name"] = p["projectname"]
+			}
+		}
+		if (number(p["group_id"]) == groupID || p["follow"] == true) && number(p["_id"]) != 0 && strings.Contains(strings.ToLower(stringValue(p["name"])), strings.ToLower(keyword)) {
+			projects = append(projects, selectFields(p, "_id", "name", "group_id", "basepath", "desc", "project_type", "follow", "role", "up_time", "color", "icon", "add_time", "uid", "username"))
 		}
 	}
 	return object{"group_id": groupID, "read_only": c.cfg.readOnly, "projects": projects}, nil
@@ -111,7 +120,9 @@ func categories(p object) []object {
 	for _, raw := range array(p["cat"]) {
 		cat := record(raw)
 		if number(cat["project_id"]) == number(p["_id"]) && number(cat["_id"]) != 0 {
-			items = append(items, selectFields(cat, "_id", "name", "desc", "project_id"))
+			view := selectFields(cat, "_id", "name", "desc", "project_id")
+			view["revision"] = revision(view)
+			items = append(items, view)
 		}
 	}
 	return items
@@ -163,7 +174,7 @@ func (c *client) listInterfaces(projectID int64, args object) (object, error) {
 				continue
 			}
 			if count >= start && count < start+limit {
-				items = append(items, selectFields(item, "_id", "project_id", "catid", "title", "method", "path", "status", "tag", "up_time"))
+				items = append(items, selectFields(item, "_id", "project_id", "catid", "title", "method", "path", "status", "tag", "up_time", "api_opened", "uid", "username", "add_time"))
 			}
 			count++
 		}
@@ -189,7 +200,7 @@ func (c *client) getInterface(projectID, id int64) (object, error) {
 	if number(m["_id"]) != id || number(m["project_id"]) != projectID {
 		return nil, errors.New("接口不属于指定项目")
 	}
-	doc := selectFields(m, "_id", "project_id", "desc", "query_path", "type", "api_opened", "username", "add_time", "up_time")
+	doc := selectFields(m, "_id", "project_id", "desc", "query_path", "type", "api_opened", "uid", "username", "edit_uid", "edit_username", "add_time", "up_time")
 	for k := range documentFields {
 		if v, ok := m[k]; ok {
 			doc[k] = v
@@ -308,6 +319,36 @@ func prepareInterface(args, current object) (object, error) {
 			body["req_body_form"] = arrayOrEmpty(current["req_body_form"])
 		}
 	}
+	// YApi replaces arrays as a whole. Preserve extra fields on known rows
+	// without accepting arbitrary new fields from the workbench or MCP.
+	for _, key := range []string{"req_params", "req_headers", "req_query", "req_body_form"} {
+		rows := array(body[key])
+		if len(rows) == 0 || current == nil {
+			continue
+		}
+		prev := map[string]object{}
+		for _, v := range array(current[key]) {
+			row := record(v)
+			if id := stringValue(row["_id"]); id != "" {
+				prev[id] = row
+			}
+		}
+		for i, v := range rows {
+			patch := record(v)
+			id := stringValue(patch["_id"])
+			if id == "" || prev[id] == nil {
+				continue
+			}
+			merged := object{}
+			for k, val := range prev[id] {
+				merged[k] = val
+			}
+			for k, val := range patch {
+				merged[k] = val
+			}
+			rows[i] = merged
+		}
+	}
 	return body, renderDescription(body)
 }
 
@@ -347,6 +388,18 @@ func (c *client) saveInterface(projectID int64, args object, create bool) (objec
 		}
 	} else {
 		body["id"] = id
+		// YApi uses project_id when updating its tag index and reads the
+		// notification summary from the request rather than from storage.
+		if len(array(body["tag"])) > 0 || body["switch_notice"] == true {
+			body["project_id"] = projectID
+		}
+		if body["switch_notice"] == true {
+			for _, field := range []string{"title", "method", "path", "catid"} {
+				if body[field] == nil && current[field] != nil {
+					body[field] = current[field]
+				}
+			}
+		}
 		if _, err := c.write("/api/interface/up", body); err != nil {
 			return nil, err
 		}
